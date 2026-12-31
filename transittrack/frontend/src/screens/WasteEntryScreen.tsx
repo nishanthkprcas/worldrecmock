@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { Input } from '../components/Input';
 import { ScreenContainer } from '../components/ScreenContainer';
+import { colors, spacing, typography } from '../theme/tokens';
 
 const REASONS = ['spoilage', 'over_prep', 'burnt', 'plate_waste', 'dropped', 'other'] as const;
 
@@ -24,34 +27,31 @@ export function WasteEntryScreen() {
   return (
     <ScreenContainer title="Waste Entry" subtitle="Log food waste during your shift">
       <Card title="New Waste Record">
-        <TextInput
-          style={styles.input}
-          placeholder="Dish or Ingredient"
-          placeholderTextColor="#64748b"
+        <Input
+          label="Dish or Ingredient"
+          placeholder="e.g. Grilled Salmon"
           value={dish}
           onChangeText={setDish}
         />
-        <TextInput
-          style={styles.input}
-          placeholder="Quantity (e.g. 1.5)"
-          placeholderTextColor="#64748b"
+        <Input
+          label="Quantity"
+          placeholder="e.g. 1.5"
           value={quantity}
           onChangeText={setQuantity}
           keyboardType="decimal-pad"
         />
         <Text style={styles.label}>Reason: {reason}</Text>
-        <Pressable
-          style={styles.reasonButton}
-          onPress={() => {
-            const next = REASONS[(REASONS.indexOf(reason) + 1) % REASONS.length];
-            setReason(next);
-          }}
-        >
-          <Text style={styles.reasonText}>Change Reason</Text>
-        </Pressable>
-        <Pressable style={styles.saveButton} onPress={handleSave}>
-          <Text style={styles.saveText}>Save Waste Log</Text>
-        </Pressable>
+        <View style={styles.actions}>
+          <Button
+            title="Change Reason"
+            variant="secondary"
+            onPress={() => {
+              const next = REASONS[(REASONS.indexOf(reason) + 1) % REASONS.length];
+              setReason(next);
+            }}
+          />
+          <Button title="Save Waste Log" onPress={handleSave} />
+        </View>
         {status ? <Text style={styles.status}>{status}</Text> : null}
       </Card>
     </ScreenContainer>
@@ -59,45 +59,16 @@ export function WasteEntryScreen() {
 }
 
 const styles = StyleSheet.create({
-  input: {
-    backgroundColor: '#0f172a',
-    color: '#f8fafc',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
   label: {
-    color: '#cbd5e1',
-    fontSize: 14,
-    marginBottom: 8,
+    ...typography.label,
+    marginBottom: spacing.sm,
   },
-  reasonButton: {
-    backgroundColor: '#334155',
-    padding: 10,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  reasonText: {
-    color: '#f8fafc',
-    fontWeight: '600',
-  },
-  saveButton: {
-    backgroundColor: '#38bdf8',
-    padding: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  saveText: {
-    color: '#0f172a',
-    fontWeight: '700',
-    fontSize: 15,
+  actions: {
+    gap: spacing.sm,
   },
   status: {
-    color: '#38bdf8',
-    marginTop: 12,
+    color: colors.primary,
+    marginTop: spacing.md,
     fontSize: 13,
   },
 });

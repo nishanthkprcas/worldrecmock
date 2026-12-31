@@ -1,5 +1,6 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { colors, spacing, typography } from '../theme/tokens';
 
 interface ScreenContainerProps {
   title: string;
@@ -18,11 +19,13 @@ export function ScreenContainer({
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={styles.header}>
-        <Text style={styles.title}>{title}</Text>
-        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      <View style={styles.inner}>
+        <View style={styles.header}>
+          <Text style={styles.title}>{title}</Text>
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+        </View>
+        {children}
       </View>
-      {children}
     </ScrollView>
   );
 }
@@ -30,24 +33,26 @@ export function ScreenContainer({
 const styles = StyleSheet.create({
   scroll: {
     flex: 1,
-    backgroundColor: '#0f172a',
+    backgroundColor: colors.background,
   },
   content: {
-    padding: 20,
-    paddingTop: 24,
-    paddingBottom: 40,
+    padding: spacing.lg + 4,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.xxl + 8,
+    alignItems: 'center',
+  },
+  inner: {
+    width: '100%',
+    maxWidth: 640,
   },
   header: {
-    marginBottom: 20,
+    marginBottom: spacing.lg + 4,
   },
   title: {
-    fontSize: 26,
-    fontWeight: '700',
-    color: '#f8fafc',
+    ...typography.h1,
   },
   subtitle: {
-    fontSize: 14,
-    color: '#94a3b8',
-    marginTop: 4,
+    ...typography.caption,
+    marginTop: spacing.xs,
   },
 });

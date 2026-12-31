@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { colors, radii, spacing, typography } from '../theme/tokens';
 
 interface CardProps {
   title?: string;
@@ -17,17 +18,15 @@ export function Card({ title, children }: CardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#1e293b',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 14,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: spacing.lg,
+    marginBottom: spacing.md + 2,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: colors.border,
   },
   cardTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#e2e8f0',
-    marginBottom: 8,
+    ...typography.cardTitle,
+    marginBottom: spacing.sm,
   },
 });

@@ -1,8 +1,10 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { useAuth } from '../context/AuthContext';
+import { colors, typography } from '../theme/tokens';
 
 export function SettingsScreen() {
   const { user, logout, loading } = useAuth();
@@ -17,37 +19,23 @@ export function SettingsScreen() {
         </Text>
       </Card>
 
-      <Pressable
-        style={styles.logoutButton}
+      <Button
+        title="Sign Out"
+        variant="danger"
         onPress={logout}
-        disabled={loading}
-      >
-        <Text style={styles.logoutText}>Sign Out</Text>
-      </Pressable>
+        loading={loading}
+      />
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
   text: {
-    color: '#f8fafc',
-    fontSize: 14,
+    ...typography.body,
     marginBottom: 4,
   },
   muted: {
-    color: '#94a3b8',
-    fontSize: 13,
-  },
-  logoutButton: {
-    backgroundColor: '#ef4444',
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  logoutText: {
-    color: '#ffffff',
-    fontWeight: '700',
-    fontSize: 15,
+    ...typography.caption,
+    color: colors.textSecondary,
   },
 });
