@@ -4,7 +4,7 @@ from app.core.database import get_supabase_client
 from app.core.errors import AppError
 from app.core.security import require_restaurant_access
 from app.schemas.auth import UserProfile
-from app.schemas.waste import WasteCreate, WasteUpdate
+from app.schemas.waste import WasteCreate, WasteSyncRequest, WasteUpdate
 from app.utils.responses import success_response
 
 router = APIRouter(prefix="/api/v1/waste", tags=["waste"])
@@ -123,3 +123,40 @@ def delete_waste_record(
     if not res.data:
         raise AppError("Waste record not found.", 404, "WASTE_NOT_FOUND")
     return success_response(message="Waste record deleted.")
+
+
+@router.post("/sync")
+def sync_waste_records(
+    payload: WasteSyncRequest,
+    current_user: UserProfile = Depends(require_restaurant_access),
+):
+    if not payload.records:
+        return success_response({"synced_ids": [], "failed": []})
+
+    supabase = get_supabase_client()
+    now_iso = datetime.now(timezone.utc).isoformat()
+    synced_ids: list[str] = []
+    failed: list[dict[str, str]] = []
+
+    for item in payload.records:
+        try:
+            logged_at = (item.logged_at or datetime.now(timezone.utc)).isoformat()
+            supabase.table("waste_records").upsert(
+                {
+                    "id": item.id,
+                    "restaurant_id": current_user.restaurant_id,
+                    "dish_id": item.dish_id,
+                    "logged_by": current_user.id,
+                    "quantity": item.quantity,
+                    "reason": item.reason,
+                    "notes": item.notes.strip() if item.notes else None,
+                    "logged_at": logged_at,
+                    "synced_at": now_iso,
+                },
+                on_conflict="id",
+            ).execute()
+            synced_ids.append(item.id)
+        except Exception as exc:
+            failed.append({"id": item.id, "error": str(exc)})
+
+    return success_response({"synced_ids": synced_ids, "failed": failed})

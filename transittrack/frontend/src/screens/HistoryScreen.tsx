@@ -5,6 +5,8 @@ import { Card } from '../components/Card';
 import { Input } from '../components/Input';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { useAuth } from '../context/AuthContext';
+import { getPendingWasteRecords, OfflineWasteRecord } from '../db/offlineWaste';
+import { syncPendingWasteRecords } from '../services/sync';
 import {
   deleteWasteRecord,
   fetchWasteRecords,
@@ -16,6 +18,7 @@ import { colors, radii, spacing, typography } from '../theme/tokens';
 export function HistoryScreen() {
   const { token } = useAuth();
   const [records, setRecords] = useState<WasteRecord[]>([]);
+  const [pendingRecords, setPendingRecords] = useState<OfflineWasteRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -29,8 +32,13 @@ export function HistoryScreen() {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchWasteRecords(token);
-      setRecords(data);
+      await syncPendingWasteRecords(token).catch(() => undefined);
+      const [remote, pending] = await Promise.all([
+        fetchWasteRecords(token).catch(() => [] as WasteRecord[]),
+        getPendingWasteRecords().catch(() => [] as OfflineWasteRecord[]),
+      ]);
+      setRecords(remote);
+      setPendingRecords(pending);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load history.');
     } finally {
@@ -141,7 +149,12 @@ export function HistoryScreen() {
       </Card>
 
       <Card title={`Records (${filteredRecords.length})`}>
-        {filteredRecords.length === 0 ? (
+        {pendingRecords.length > 0 ? (
+          <Text style={styles.pendingBanner}>
+            {pendingRecords.length} record(s) Pending Sync (saved offline)
+          </Text>
+        ) : null}
+        {filteredRecords.length === 0 && pendingRecords.length === 0 ? (
           <Text style={styles.empty}>No matching waste records found.</Text>
         ) : (
           filteredRecords.map((rec) => (
@@ -204,6 +217,15 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     marginBottom: spacing.md,
     fontSize: 13,
+  },
+  pendingBanner: {
+    backgroundColor: '#78350f',
+    color: '#fde68a',
+    padding: spacing.sm,
+    borderRadius: radii.sm,
+    marginBottom: spacing.sm,
+    fontSize: 12,
+    fontWeight: '600',
   },
   empty: {
     ...typography.caption,

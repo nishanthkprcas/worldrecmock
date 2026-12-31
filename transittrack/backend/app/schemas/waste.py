@@ -28,3 +28,11 @@ class WasteUpdate(BaseModel):
     quantity: Optional[float] = Field(default=None, gt=0)
     reason: Optional[WasteReason] = None
     notes: Optional[str] = Field(default=None, max_length=500)
+
+
+class WasteSyncItem(WasteCreate):
+    id: str = Field(min_length=1, max_length=128)
+
+
+class WasteSyncRequest(BaseModel):
+    records: list[WasteSyncItem] = Field(default_factory=list)

@@ -5,6 +5,7 @@ import { Card } from '../components/Card';
 import { Input } from '../components/Input';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { useAuth } from '../context/AuthContext';
+import { saveOfflineWasteRecord } from '../db/offlineWaste';
 import {
   createWasteRecord,
   WASTE_REASONS,
@@ -50,19 +51,24 @@ export function WasteEntryScreen() {
     }
 
     setLoading(true);
+    const payload = {
+      dish_id: dishId.trim(),
+      quantity: qty,
+      unit,
+      reason,
+      logged_at: `${date.trim()}T12:00:00Z`,
+    };
+
     try {
-      await createWasteRecord(token, {
-        dish_id: dishId.trim(),
-        quantity: qty,
-        unit,
-        reason,
-        logged_at: `${date.trim()}T12:00:00Z`,
-      });
+      await createWasteRecord(token, payload);
       setSuccess(`Saved ${qty} ${unit} (${reason}) on ${date}.`);
       setDishId('');
       setQuantity('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save entry.');
+    } catch {
+      await saveOfflineWasteRecord({ ...payload, sync_status: 'pending' });
+      setSuccess(`Saved offline (Pending Sync): ${qty} ${unit} (${reason}) on ${date}.`);
+      setDishId('');
+      setQuantity('');
     } finally {
       setLoading(false);
     }
