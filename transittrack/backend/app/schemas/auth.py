@@ -7,6 +7,7 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     full_name: str = Field(min_length=2, max_length=100)
     role: str = Field(default="staff", pattern="^(owner|manager|staff)$")
+    restaurant_id: Optional[str] = None
 
 
 class LoginRequest(BaseModel):
@@ -19,6 +20,7 @@ class UserProfile(BaseModel):
     email: str
     full_name: Optional[str] = None
     role: str = "staff"
+    restaurant_id: Optional[str] = None
 
 
 class AuthSessionResponse(BaseModel):

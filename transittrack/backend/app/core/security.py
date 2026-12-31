@@ -4,6 +4,8 @@ from app.core.database import get_supabase_client
 from app.core.errors import AppError
 from app.schemas.auth import UserProfile
 
+VALID_ROLES = {"owner", "manager", "staff"}
+
 
 def get_current_user(authorization: str = Header(default="")) -> UserProfile:
     if not authorization.startswith("Bearer "):
@@ -31,11 +33,19 @@ def get_current_user(authorization: str = Header(default="")) -> UserProfile:
                 code="INVALID_SESSION",
             )
         meta = res.user.user_metadata or {}
+        role = meta.get("role", "staff")
+        if role not in VALID_ROLES:
+            raise AppError(
+                message="Your account role is invalid.",
+                status_code=403,
+                code="INVALID_ROLE",
+            )
         return UserProfile(
             id=res.user.id,
             email=res.user.email or "",
             full_name=meta.get("full_name"),
-            role=meta.get("role", "staff"),
+            role=role,
+            restaurant_id=meta.get("restaurant_id"),
         )
     except AppError:
         raise
@@ -58,3 +68,15 @@ def require_role(allowed_roles: list[str]) -> Callable[[UserProfile], UserProfil
         return current_user
 
     return role_checker
+
+
+def require_restaurant_access(
+    current_user: UserProfile = Depends(get_current_user),
+) -> UserProfile:
+    if not current_user.restaurant_id:
+        raise AppError(
+            message="No restaurant is associated with your account.",
+            status_code=403,
+            code="RESTAURANT_REQUIRED",
+        )
+    return current_user
