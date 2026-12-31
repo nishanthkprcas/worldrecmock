@@ -1,10 +1,19 @@
-import React, { createContext, useContext, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { apiRequest, AuthSession, UserProfile } from '../services/api';
+
+const SESSION_KEY = 'transittrack.session';
+
+interface StoredSession {
+  token: string;
+  user: UserProfile;
+}
 
 interface AuthContextValue {
   user: UserProfile | null;
   token: string | null;
   loading: boolean;
+  restoring: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (
     email: string,
@@ -20,6 +29,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [restoring, setRestoring] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(SESSION_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as StoredSession;
+          setToken(parsed.token);
+          setUser(parsed.user);
+        }
+      } catch {
+        await AsyncStorage.removeItem(SESSION_KEY).catch(() => undefined);
+      } finally {
+        setRestoring(false);
+      }
+    })();
+  }, []);
+
+  const persistSession = async (nextToken: string, nextUser: UserProfile) => {
+    setToken(nextToken);
+    setUser(nextUser);
+    await AsyncStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({ token: nextToken, user: nextUser }),
+    );
+  };
 
   const login = async (email: string, password: string) => {
     setLoading(true);
@@ -29,8 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ email: email.trim(), password }),
       });
       if (res.data) {
-        setToken(res.data.access_token);
-        setUser(res.data.user);
+        await persistSession(res.data.access_token, res.data.user);
       }
     } finally {
       setLoading(false);
@@ -57,8 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (res.data?.access_token) {
-        setToken(res.data.access_token);
-        setUser(res.data.user);
+        await persistSession(res.data.access_token, res.data.user);
         return { requiresConfirmation: false };
       }
 
@@ -82,13 +116,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setToken(null);
       setUser(null);
+      await AsyncStorage.removeItem(SESSION_KEY).catch(() => undefined);
       setLoading(false);
     }
   };
 
   return (
     <AuthContext.Provider
-      value={{ user, token, loading, login, register, logout }}
+      value={{ user, token, loading, restoring, login, register, logout }}
     >
       {children}
     </AuthContext.Provider>

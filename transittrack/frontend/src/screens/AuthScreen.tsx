@@ -1,13 +1,9 @@
 import React, { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Button } from '../components/Button';
+import { Input } from '../components/Input';
 import { useAuth } from '../context/AuthContext';
+import { colors, radii, spacing, typography } from '../theme/tokens';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -63,71 +59,64 @@ export function AuthScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>TransitTrack</Text>
-      <Text style={styles.subtitle}>
-        {mode === 'login' ? 'Sign in to your account' : 'Create your account'}
-      </Text>
-
-      {error ? <Text style={styles.errorBanner}>{error}</Text> : null}
-      {info ? <Text style={styles.infoBanner}>{info}</Text> : null}
-
-      {mode === 'register' ? (
-        <TextInput
-          style={styles.input}
-          placeholder="Full Name"
-          placeholderTextColor="#64748b"
-          value={fullName}
-          onChangeText={setFullName}
-          autoCapitalize="words"
-        />
-      ) : null}
-
-      <TextInput
-        style={styles.input}
-        placeholder="Email"
-        placeholderTextColor="#64748b"
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-      />
-
-      <TextInput
-        style={styles.input}
-        placeholder="Password (min 8 chars)"
-        placeholderTextColor="#64748b"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-      />
-
-      <Pressable
-        style={[styles.button, loading && styles.buttonDisabled]}
-        onPress={handleSubmit}
-        disabled={loading}
-      >
-        {loading ? (
-          <ActivityIndicator color="#0f172a" />
-        ) : (
-          <Text style={styles.buttonText}>
-            {mode === 'login' ? 'Sign In' : 'Create Account'}
-          </Text>
-        )}
-      </Pressable>
-
-      <Pressable
-        onPress={() => {
-          setError(null);
-          setInfo(null);
-          setMode(mode === 'login' ? 'register' : 'login');
-        }}
-      >
-        <Text style={styles.switchText}>
-          {mode === 'login'
-            ? "Don't have an account? Register"
-            : 'Already have an account? Sign In'}
+      <View style={styles.inner}>
+        <Text style={styles.title}>TransitTrack</Text>
+        <Text style={styles.subtitle}>
+          {mode === 'login' ? 'Sign in to your account' : 'Create your account'}
         </Text>
-      </Pressable>
+
+        {error ? <Text style={styles.errorBanner}>{error}</Text> : null}
+        {info ? <Text style={styles.infoBanner}>{info}</Text> : null}
+
+        {mode === 'register' ? (
+          <Input
+            label="Full Name"
+            placeholder="Jane Doe"
+            value={fullName}
+            onChangeText={setFullName}
+            autoCapitalize="words"
+          />
+        ) : null}
+
+        <Input
+          label="Email"
+          placeholder="you@restaurant.com"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          keyboardType="email-address"
+        />
+
+        <Input
+          label="Password"
+          placeholder="Minimum 8 characters"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+        />
+
+        <View style={styles.submitWrapper}>
+          <Button
+            title={mode === 'login' ? 'Sign In' : 'Create Account'}
+            onPress={handleSubmit}
+            loading={loading}
+          />
+        </View>
+
+        <Pressable
+          onPress={() => {
+            setError(null);
+            setInfo(null);
+            setMode(mode === 'login' ? 'register' : 'login');
+          }}
+        >
+          <Text style={styles.switchText}>
+            {mode === 'login'
+              ? "Don't have an account? Register"
+              : 'Already have an account? Sign In'}
+          </Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -135,68 +124,47 @@ export function AuthScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f172a',
+    backgroundColor: colors.background,
     justifyContent: 'center',
-    padding: 24,
+    alignItems: 'center',
+    padding: spacing.xl,
+  },
+  inner: {
+    width: '100%',
+    maxWidth: 420,
   },
   title: {
-    fontSize: 32,
-    fontWeight: '700',
-    color: '#f8fafc',
+    ...typography.h1,
     textAlign: 'center',
-    marginBottom: 6,
+    marginBottom: spacing.xs,
   },
   subtitle: {
-    fontSize: 15,
-    color: '#94a3b8',
+    ...typography.caption,
     textAlign: 'center',
-    marginBottom: 24,
+    marginBottom: spacing.xl,
   },
   errorBanner: {
-    backgroundColor: '#7f1d1d',
-    color: '#fecaca',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 14,
+    backgroundColor: colors.dangerBg,
+    color: colors.dangerText,
+    padding: spacing.md,
+    borderRadius: radii.md,
+    marginBottom: spacing.md,
     fontSize: 13,
   },
   infoBanner: {
-    backgroundColor: '#14532d',
-    color: '#bbf7d0',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 14,
+    backgroundColor: colors.successBg,
+    color: colors.successText,
+    padding: spacing.md,
+    borderRadius: radii.md,
+    marginBottom: spacing.md,
     fontSize: 13,
   },
-  input: {
-    backgroundColor: '#1e293b',
-    color: '#f8fafc',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  button: {
-    backgroundColor: '#38bdf8',
-    borderRadius: 8,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 4,
-    marginBottom: 16,
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  buttonText: {
-    color: '#0f172a',
-    fontSize: 16,
-    fontWeight: '700',
+  submitWrapper: {
+    marginTop: spacing.xs,
+    marginBottom: spacing.lg,
   },
   switchText: {
-    color: '#38bdf8',
+    color: colors.primary,
     textAlign: 'center',
     fontSize: 14,
   },

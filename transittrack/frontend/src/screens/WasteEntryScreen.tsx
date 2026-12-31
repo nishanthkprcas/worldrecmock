@@ -1,37 +1,84 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Input } from '../components/Input';
 import { ScreenContainer } from '../components/ScreenContainer';
-import { colors, spacing, typography } from '../theme/tokens';
+import { useAuth } from '../context/AuthContext';
+import {
+  createWasteRecord,
+  WASTE_REASONS,
+  WASTE_UNITS,
+  WasteReasonKey,
+  WasteUnit,
+} from '../services/waste';
+import { colors, radii, spacing, typography } from '../theme/tokens';
 
-const REASONS = ['spoilage', 'over_prep', 'burnt', 'plate_waste', 'dropped', 'other'] as const;
+const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 export function WasteEntryScreen() {
-  const [dish, setDish] = useState('');
+  const { token } = useAuth();
+  const [dishId, setDishId] = useState('');
   const [quantity, setQuantity] = useState('');
-  const [reason, setReason] = useState<(typeof REASONS)[number]>('over_prep');
-  const [status, setStatus] = useState<string | null>(null);
+  const [unit, setUnit] = useState<WasteUnit>('kg');
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [reason, setReason] = useState<WasteReasonKey>('overproduction');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
-  const handleSave = () => {
-    if (!dish.trim() || Number(quantity) <= 0) {
-      setStatus('Enter a dish name and a quantity greater than 0.');
+  const handleSave = async () => {
+    setError(null);
+    setSuccess(null);
+
+    if (!dishId.trim()) {
+      setError('Please enter a dish ID or name.');
       return;
     }
-    setStatus(`Recorded ${quantity} (${reason}) for ${dish.trim()}.`);
-    setDish('');
-    setQuantity('');
+    const qty = Number(quantity);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      setError('Quantity must be greater than 0.');
+      return;
+    }
+    if (!DATE_REGEX.test(date.trim())) {
+      setError('Date must be in YYYY-MM-DD format.');
+      return;
+    }
+    if (!token) {
+      setError('Please sign in to save waste entries.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await createWasteRecord(token, {
+        dish_id: dishId.trim(),
+        quantity: qty,
+        unit,
+        reason,
+        logged_at: `${date.trim()}T12:00:00Z`,
+      });
+      setSuccess(`Saved ${qty} ${unit} (${reason}) on ${date}.`);
+      setDishId('');
+      setQuantity('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save entry.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <ScreenContainer title="Waste Entry" subtitle="Log food waste during your shift">
+      {error ? <Text style={styles.errorBanner}>{error}</Text> : null}
+      {success ? <Text style={styles.successBanner}>{success}</Text> : null}
+
       <Card title="New Waste Record">
         <Input
-          label="Dish or Ingredient"
-          placeholder="e.g. Grilled Salmon"
-          value={dish}
-          onChangeText={setDish}
+          label="Dish"
+          placeholder="Dish ID"
+          value={dishId}
+          onChangeText={setDishId}
         />
         <Input
           label="Quantity"
@@ -40,19 +87,47 @@ export function WasteEntryScreen() {
           onChangeText={setQuantity}
           keyboardType="decimal-pad"
         />
-        <Text style={styles.label}>Reason: {reason}</Text>
-        <View style={styles.actions}>
-          <Button
-            title="Change Reason"
-            variant="secondary"
-            onPress={() => {
-              const next = REASONS[(REASONS.indexOf(reason) + 1) % REASONS.length];
-              setReason(next);
-            }}
-          />
-          <Button title="Save Waste Log" onPress={handleSave} />
+
+        <Text style={styles.label}>Unit</Text>
+        <View style={styles.chipRow}>
+          {WASTE_UNITS.map((u) => (
+            <Pressable
+              key={u}
+              style={[styles.chip, unit === u && styles.chipActive]}
+              onPress={() => setUnit(u)}
+            >
+              <Text style={[styles.chipText, unit === u && styles.chipTextActive]}>
+                {u}
+              </Text>
+            </Pressable>
+          ))}
         </View>
-        {status ? <Text style={styles.status}>{status}</Text> : null}
+
+        <Input
+          label="Date (YYYY-MM-DD)"
+          placeholder="2026-12-31"
+          value={date}
+          onChangeText={setDate}
+        />
+
+        <Text style={styles.label}>Reason</Text>
+        <View style={styles.chipRow}>
+          {WASTE_REASONS.map((r) => (
+            <Pressable
+              key={r.key}
+              style={[styles.chip, reason === r.key && styles.chipActive]}
+              onPress={() => setReason(r.key)}
+            >
+              <Text
+                style={[styles.chipText, reason === r.key && styles.chipTextActive]}
+              >
+                {r.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Button title="Save Waste Log" onPress={handleSave} loading={loading} />
       </Card>
     </ScreenContainer>
   );
@@ -61,14 +136,48 @@ export function WasteEntryScreen() {
 const styles = StyleSheet.create({
   label: {
     ...typography.label,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
   },
-  actions: {
-    gap: spacing.sm,
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginBottom: spacing.md,
   },
-  status: {
-    color: colors.primary,
-    marginTop: spacing.md,
+  chip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: radii.sm,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  chipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  chipText: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  chipTextActive: {
+    color: colors.primaryText,
+  },
+  errorBanner: {
+    backgroundColor: colors.dangerBg,
+    color: colors.dangerText,
+    padding: spacing.md,
+    borderRadius: radii.md,
+    marginBottom: spacing.md,
+    fontSize: 13,
+  },
+  successBanner: {
+    backgroundColor: colors.successBg,
+    color: colors.successText,
+    padding: spacing.md,
+    borderRadius: radii.md,
+    marginBottom: spacing.md,
     fontSize: 13,
   },
 });
